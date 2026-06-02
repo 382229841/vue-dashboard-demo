@@ -19,7 +19,7 @@ An enterprise admin dashboard built with Vue 3 and ECharts.
 
 ## 🚀 Live Demo / 在线演示
 
-> [Demo URL will be here after deployment]
+> [217.142.225.182:8889/vue-dashboard/](http://217.142.225.182:8889/vue-dashboard/)
 
 ## 📂 Project Structure / 项目结构
 
