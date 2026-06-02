@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard · Vue 3</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --sider: #001529;
+  --card: #fff;
+  --primary: #1890ff;
+  --text: #333;
+  --muted: #999;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; background: var(--bg); }
+#app { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--sider);
+  color: #fff;
+  display: flex; flex-direction: column;
+}
+.sidebar .logo {
+  padding: 20px;
+  font-size: 1.2rem; font-weight: 700;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  white-space: nowrap;
+}
+.sidebar nav { flex:1; padding: 12px 0; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 24px;
+  cursor: pointer;
+  color: rgba(255,255,255,0.65);
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+.nav-item:hover, .nav-item.active { color: #fff; background: var(--primary); }
+
+/* Main */
+.main { flex:1; display: flex; flex-direction: column; }
+.top-bar {
+  background: #fff; padding: 0 24px; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid #e8e8e8;
+}
+.top-bar h2 { font-size: 1rem; font-weight: 600; }
+.content { padding: 24px; flex:1; overflow-y: auto; }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px; display: flex; align-items: center; gap: 16px;
+}
+.stat-icon { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+.stat-icon.blue { background: #e6f7ff; color: #1890ff; }
+.stat-icon.green { background: #f6ffed; color: #52c41a; }
+.stat-icon.orange { background: #fff7e6; color: #fa8c16; }
+.stat-icon.purple { background: #f9f0ff; color: #722ed1; }
+.stat-info .label { font-size: 0.82rem; color: var(--muted); }
+.stat-info .value { font-size: 1.5rem; font-weight: 700; margin-top: 2px; }
+
+/* Charts */
+.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card {
+  background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px;
+}
+.chart-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 16px; }
+.chart-box { width: 100%; height: 300px; }
+
+/* Table */
+.table-card {
+  background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px;
+}
+.table-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+th { background: #fafafa; font-weight: 600; color: var(--muted); }
+.tag { padding: 2px 10px; border-radius: 10px; font-size: 0.75rem; }
+.tag.ok { background: #f6ffed; color: #52c41a; }
+.tag.warn { background: #fff7e6; color: #fa8c16; }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .charts-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="logo">📊 管理后台</div>
+    <nav>
+      <div class="nav-item active" @click="nav='dashboard'">📈 数据看板</div>
+      <div class="nav-item" @click="nav='users'">👥 用户管理</div>
+      <div class="nav-item" @click="nav='orders'">📦 订单管理</div>
+      <div class="nav-item" @click="nav='settings'">⚙️ 系统设置</div>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="top-bar">
+      <h2>{{ navMap[nav] }}</h2>
+      <span style="color:var(--muted);font-size:0.85rem">👤 管理员</span>
+    </div>
+    <div class="content" v-if="nav==='dashboard'">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card" v-for="s in stats" :key="s.label">
+          <div :class="['stat-icon', s.color]">{{ s.icon }}</div>
+          <div class="stat-info">
+            <div class="label">{{ s.label }}</div>
+            <div class="value">{{ s.value }}</div>
+          </div>
+        </div>
+      </div>
+      <!-- Charts -->
+      <div class="charts-row">
+        <div class="chart-card"><h3>📈 近7日访问趋势</h3><div class="chart-box" id="chart1"></div></div>
+        <div class="chart-card"><h3>🍩 来源分布</h3><div class="chart-box" id="chart2"></div></div>
+      </div>
+      <!-- Table -->
+      <div class="table-card">
+        <h3>📋 最新订单</h3>
+        <table>
+          <thead><tr><th>订单号</th><th>客户</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody>
+            <tr v-for="o in orders" :key="o.id">
+              <td>{{ o.id }}</td><td>{{ o.customer }}</td>
+              <td>¥{{ o.amount }}</td>
+              <td><span :class="['tag', o.status==='已完成'?'ok':'warn']">{{ o.status }}</span></td>
+              <td>{{ o.time }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="content" v-else>
+      <div class="chart-card" style="text-align:center;padding:60px">
+        <h3 style="color:var(--muted)">{{ navMap[nav] }}模块开发中...</h3>
+        <p style="color:var(--muted);margin-top:8px;font-size:0.9rem">此Demo重点展示数据看板功能</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const { createApp } = Vue
+createApp({
+  data() {
+    return {
+      nav: 'dashboard',
+      navMap: { dashboard:'数据看板', users:'用户管理', orders:'订单管理', settings:'系统设置' },
+      stats: [
+        { label:'总用户数', value:'12,846', icon:'👥', color:'blue' },
+        { label:'今日订单', value:'¥ 34,520', icon:'💰', color:'green' },
+        { label:'转化率', value:'24.8%', icon:'📊', color:'orange' },
+        { label:'好评率', value:'98.2%', icon:'⭐', color:'purple' },
+      ],
+      orders: [
+        { id:'ORD-20260501', customer:'张三', amount:'2,980', status:'已完成', time:'2026-05-01' },
+        { id:'ORD-20260502', customer:'李四', amount:'1,580', status:'已完成', time:'2026-05-02' },
+        { id:'ORD-20260503', customer:'王五', amount:'4,200', status:'处理中', time:'2026-05-03' },
+        { id:'ORD-20260504', customer:'赵六', amount:'890', status:'已完成', time:'2026-05-03' },
+        { id:'ORD-20260505', customer:'孙七', amount:'6,500', status:'处理中', time:'2026-05-04' },
+      ]
+    }
+  },
+  mounted() { this.$nextTick(() => this.renderCharts()) },
+  watch: { nav() { if(this.nav==='dashboard') this.$nextTick(() => this.renderCharts()) } },
+  methods: {
+    renderCharts() {
+      const c1 = echarts.init(document.getElementById('chart1'))
+      c1.setOption({
+        tooltip:{trigger:'axis'},
+        xAxis:{data:['5/28','5/29','5/30','5/31','6/1','6/2','6/3']},
+        yAxis:{},
+        grid:{left:40,right:20,top:20,bottom:30},
+        series:[{name:'访问量',type:'line',smooth:true,data:[820,932,901,1290,1330,1420,1580],areaStyle:{color:'rgba(24,144,255,0.15)'},lineStyle:{color:'#1890ff'},itemStyle:{color:'#1890ff'}}]
+      })
+      const c2 = echarts.init(document.getElementById('chart2'))
+      c2.setOption({
+        tooltip:{trigger:'item'},
+        series:[{type:'pie',radius:['45%','70%'],center:['50%','55%'],label:{show:false},data:[
+          {value:520,name:'直接访问'},{value:380,name:'搜索引擎'},{value:210,name:'社交媒体'},{value:120,name:'邮件营销'}
+        ]}]
+      })
+      window.addEventListener('resize',()=>{ c1.resize(); c2.resize() })
+    }
+  }
+}).mount('#app')
+</script>
+</body>
+</html>
